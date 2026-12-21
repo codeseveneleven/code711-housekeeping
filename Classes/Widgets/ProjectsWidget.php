@@ -18,12 +18,8 @@ declare(strict_types=1);
 
 namespace Code711\Code711Housekeeping\Widgets;
 
-use Doctrine\DBAL\Exception;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Backend\View\BackendViewFactory;
-use TYPO3\CMS\Core\Database\Connection;
-use TYPO3\CMS\Core\Database\ConnectionPool;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Dashboard\Widgets\AdditionalCssInterface;
 use TYPO3\CMS\Dashboard\Widgets\RequestAwareWidgetInterface;
 use TYPO3\CMS\Dashboard\Widgets\WidgetConfigurationInterface;
@@ -33,10 +29,14 @@ class ProjectsWidget implements WidgetInterface, RequestAwareWidgetInterface, Ad
 {
     private ServerRequestInterface $request;
 
+    /**
+     * @param array<mixed> $options
+     */
     public function __construct(
         private readonly WidgetConfigurationInterface $configuration,
         private readonly BackendViewFactory $backendViewFactory,
-        private array $options = []
+        private readonly ProjectQuery $projectQuery,
+        private array $options = [],
     ) {}
 
     public function setRequest(ServerRequestInterface $request): void
@@ -44,9 +44,6 @@ class ProjectsWidget implements WidgetInterface, RequestAwareWidgetInterface, Ad
         $this->request = $request;
     }
 
-    /**
-     * @throws Exception
-     */
     public function renderWidgetContent(): string
     {
         $view = $this->backendViewFactory->create($this->request);
@@ -58,40 +55,11 @@ class ProjectsWidget implements WidgetInterface, RequestAwareWidgetInterface, Ad
     }
 
     /**
-     * @throws Exception
+     * @return list<array<string, mixed>>
      */
     public function getItems(): array
     {
-        $connectionPool = GeneralUtility::makeInstance(ConnectionPool::class);
-        $queryBuilder = $connectionPool->getQueryBuilderForTable('tx_code711housekeeping_domain_model_project');
-        $queryBuilder
-            ->select('p.*')
-            ->from('tx_code711housekeeping_domain_model_project', 'p')
-            ->join('p', 'tx_code711housekeeping_domain_model_group', 'g', 'p.group = g.uid');
-
-        if (!empty($this->options['groups'])) {
-            $queryBuilder->where(
-                $queryBuilder->expr()->in(
-                    'g.code',
-                    $queryBuilder->createNamedParameter(
-                        $this->options['groups'],
-                        Connection::PARAM_STR_ARRAY
-                    )
-                )
-            );
-        }
-
-        if (!empty($this->options['sorting'])) {
-            foreach ($this->options['sorting'] as $sorting) {
-                $explodes = explode(' ', (string)$sorting);
-                if (isset($explodes[0]) && ($explodes[0] !== '' && $explodes[0] !== '0')) {
-                    $order = $explodes[1] ?? 'ASC';
-                    $queryBuilder->addOrderBy($explodes[0], $order);
-                }
-            }
-        }
-
-        return $queryBuilder->executeQuery()->fetchAllAssociative();
+        return $this->projectQuery->findProjects($this->options);
     }
 
     public function getCssFiles(): array
@@ -101,6 +69,9 @@ class ProjectsWidget implements WidgetInterface, RequestAwareWidgetInterface, Ad
         ];
     }
 
+    /**
+     * @param array<mixed> $options
+     */
     public function setOptions(array $options): void
     {
         $this->options = $options;

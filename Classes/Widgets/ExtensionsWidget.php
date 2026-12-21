@@ -18,12 +18,8 @@ declare(strict_types=1);
 
 namespace Code711\Code711Housekeeping\Widgets;
 
-use Doctrine\DBAL\Exception;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Backend\View\BackendViewFactory;
-use TYPO3\CMS\Core\Database\Connection;
-use TYPO3\CMS\Core\Database\ConnectionPool;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Dashboard\Widgets\AdditionalCssInterface;
 use TYPO3\CMS\Dashboard\Widgets\RequestAwareWidgetInterface;
 use TYPO3\CMS\Dashboard\Widgets\WidgetConfigurationInterface;
@@ -33,9 +29,13 @@ class ExtensionsWidget implements WidgetInterface, RequestAwareWidgetInterface, 
 {
     private ServerRequestInterface $request;
 
+    /**
+     * @param array<mixed> $options
+     */
     public function __construct(
         private readonly WidgetConfigurationInterface $configuration,
         private readonly BackendViewFactory $backendViewFactory,
+        private readonly ProjectQuery $projectQuery,
         private array $options = [],
     ) {}
 
@@ -44,9 +44,6 @@ class ExtensionsWidget implements WidgetInterface, RequestAwareWidgetInterface, 
         $this->request = $request;
     }
 
-    /**
-     * @throws Exception
-     */
     public function renderWidgetContent(): string
     {
         $view = $this->backendViewFactory->create($this->request);
@@ -58,17 +55,19 @@ class ExtensionsWidget implements WidgetInterface, RequestAwareWidgetInterface, 
     }
 
     /**
-     * @throws Exception
+     * @return list<array<string, mixed>>
      */
     public function getItems(): array
     {
+        $projects = $this->projectQuery->findProjects($this->options);
+        $packages = $this->projectQuery->findPackagesByProject(array_map(static fn(array $project): int => (int)$project['uid'], $projects));
+
         $items = [];
-        $projects = $this->getProjects();
         foreach ($projects as $project) {
             $items[] = [
                 'project_title' => $project['title'],
                 'project_url' => $project['url'],
-                'packages' => $this->getPackages($project['uid']),
+                'packages' => $packages[(int)$project['uid']] ?? [],
             ];
         }
         return $items;
@@ -81,6 +80,9 @@ class ExtensionsWidget implements WidgetInterface, RequestAwareWidgetInterface, 
         ];
     }
 
+    /**
+     * @param array<mixed> $options
+     */
     public function setOptions(array $options): void
     {
         $this->options = $options;
@@ -89,59 +91,5 @@ class ExtensionsWidget implements WidgetInterface, RequestAwareWidgetInterface, 
     public function getOptions(): array
     {
         return $this->options;
-    }
-
-    /**
-     * @throws Exception
-     */
-    private function getProjects(): array
-    {
-        $connectionPool = GeneralUtility::makeInstance(ConnectionPool::class);
-        $queryBuilder = $connectionPool->getQueryBuilderForTable('tx_code711housekeeping_domain_model_project');
-        $queryBuilder
-            ->select('p.*')
-            ->from('tx_code711housekeeping_domain_model_project', 'p')
-            ->join('p', 'tx_code711housekeeping_domain_model_group', 'g', 'p.group = g.uid');
-
-        if (!empty($this->options['groups'])) {
-            $queryBuilder->where(
-                $queryBuilder->expr()->in(
-                    'g.code',
-                    $queryBuilder->createNamedParameter(
-                        $this->options['groups'],
-                        Connection::PARAM_STR_ARRAY
-                    )
-                )
-            );
-        }
-
-        if (!empty($this->options['sorting'])) {
-            foreach ($this->options['sorting'] as $sorting) {
-                $explodes = explode(' ', (string)$sorting);
-                if (isset($explodes[0]) && ($explodes[0] !== '' && $explodes[0] !== '0')) {
-                    $order = $explodes[1] ?? 'ASC';
-                    $queryBuilder->addOrderBy($explodes[0], $order);
-                }
-            }
-        }
-
-        return $queryBuilder->executeQuery()->fetchAllAssociative();
-    }
-
-    /**
-     * @throws Exception
-     */
-    private function getPackages(int $parent): array
-    {
-        $connectionPool = GeneralUtility::makeInstance(ConnectionPool::class);
-        $queryBuilder = $connectionPool->getQueryBuilderForTable('tx_code711housekeeping_domain_model_package');
-        $queryBuilder
-            ->select('*')
-            ->from('tx_code711housekeeping_domain_model_package')
-            ->where(
-                $queryBuilder->expr()->eq('parentid', $queryBuilder->createNamedParameter($parent))
-            );
-
-        return $queryBuilder->executeQuery()->fetchAllAssociative();
     }
 }

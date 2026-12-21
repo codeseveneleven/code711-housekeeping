@@ -1,66 +1,147 @@
 # Code711 Housekeeping
 
 [![Latest Stable Version](https://poser.pugx.org/code711/code711-housekeeping/v/stable.svg)](https://extensions.typo3.org/extension/code711_housekeeping/)
-[![TYPO3 12](https://img.shields.io/badge/TYPO3-12-orange.svg)](https://get.typo3.org/version/12)
+[![TYPO3 14](https://img.shields.io/badge/TYPO3-14-orange.svg)](https://get.typo3.org/version/14)
 [![Total Downloads](https://poser.pugx.org/code711/code711-housekeeping/d/total.svg)](https://packagist.org/packages/code711/code711-housekeeping)
 [![Monthly Downloads](https://poser.pugx.org/code711/code711-housekeeping/d/monthly)](https://packagist.org/packages/code711/code711-housekeeping)
 
-Keep track of your TYPO3 versions by checking your git-repositories (gitlab for now). You can then see the results on your TYPO3 Dashboard. It is of course checked against the currently available latest TYPO3 version, keeping you updated on what needs to be updated.
+**See at a glance which of your TYPO3 projects need an update – right in the TYPO3 dashboard.**
 
-**Note that this version no longer supports API calls with the code711_api extension. Use the 2.x version instead which
-is also available for TYPO3 12.x.**
+The extension reads the `composer.lock` of each of your projects from GitLab and compares the installed TYPO3 version
+with the latest available release. The result is shown in dashboard widgets, colour-coded by urgency.
 
-You need for this:
+## Compatibility
 
-* Install extension code711_housekeeping
-* Add your groups and projects as records
-* Configure and add your project widget to the dashboard
+| Extension version | TYPO3     | PHP    |
+|-------------------|-----------|--------|
+| 5.x               | 14.3 LTS  | ≥ 8.2  |
+| 4.x               | 13        | ≥ 8.2  |
+| 2.x               | 12        | ≥ 8.1  |
 
-## Installation
+> **Note:** API calls via the `code711_api` extension are no longer supported. If you need them, use version 2.x.
 
-Install it via `composer req code711/code711-housekeeping`.
+Currently only **GitLab** repositories are supported.
 
-Activate the extension.
+## Quick start
 
-## Groups and projects
+1. Install the extension:
+   ```bash
+   composer req code711/code711-housekeeping
+   ```
+2. Activate it and enter a GitLab access token in the extension configuration (see [Configuration](#extension-configuration)).
+3. Create a `Housekeeping: Project` record for each project in the **List** module.
+4. Save the record – the version data is fetched from GitLab automatically.
+5. Add the *Housekeeping* widgets to your dashboard.
 
-Add a new record `Housekeeping: Project` in list module.
+## Extension configuration
 
-|  Field | Purpose                                    | Example             | Auto update |
-|---|--------------------------------------------|---------------------|-------------|
-|  title | Displays in dashboard                      | My project          | no          |
-| url  | Only needed as preview                     | https://example.org | no          |
-| giturl | To check against your git | https://[githost]/[group]/[project] | no |
-| gittoken | Personal access token | xxx | no |
-| version  | Current project version                    | 12.4.4             | yes         |
-| latest | Current TYPO3 Version (for major of above) | 12.4.4             | yes         |
-| type | type of last release                       | security            | yes         |
-| elts | last release is elts                       | 1                   | yes         |
-| severity | color class in dashboard                   | bg-green            | yes  |
-| group | optional group                             | My group            | no |
+*Admin Tools › Settings › Extension Configuration › code711_housekeeping*
 
-Optionally you can also add one or more `Housekeeping: Group` to group your projects in different responsibilities or views.
+| Setting           | Purpose                                                        | Default                          |
+|-------------------|----------------------------------------------------------------|----------------------------------|
+| `http_auth_token` | GitLab personal access token (fallback for all projects)       | –                                |
+| `defaultBranch`   | Branch to read `composer.lock` from (fallback)                 | `master`                         |
+| `orangeVersions`  | TYPO3 major versions always shown **orange** (comma-separated) | `10`                             |
+| `redVersions`     | TYPO3 major versions always shown **red** (comma-separated)    | `8,9`                            |
+| `typo3Url`        | TYPO3 release API                                              | `https://get.typo3.org/v1/api/`  |
+| `packagistUrl`    | Packagist API                                                  | `https://repo.packagist.org/p2/` |
 
-| Field | Purpose                                 | Example  |
-|-------|-----------------------------------------|----------|
-| title | Displays in project record              | My group |
-| code  | Configure available groups in dashboard | mygroup  |
+## Records
 
-### Auto update
+### Project (`Housekeeping: Project`)
 
-With this feature it is possible to fetch the fields marked in the above table when saving a project record.
+Fields you fill in:
 
-**Auto update is available when**:
-* You have a GIT repository with personal access token available
+| Field     | Purpose                                         | Example                                 |
+|-----------|-------------------------------------------------|-----------------------------------------|
+| title     | Name shown in the dashboard                     | My project                              |
+| url       | Link to the website (preview only)              | https://example.org                     |
+| giturl    | GitLab repository URL                           | https://gitlab.example.org/group/project |
+| gittoken  | Personal access token (optional, see below)     | glpat-xxx                               |
+| gitbranch | Branch to read `composer.lock` from (optional)  | main                                    |
+| group     | Group of the project (optional)                 | My group                                |
 
-## Configure dashboard
+Fields filled in automatically (read-only in the backend form):
 
-The widget is available right away but you might like to override it with some custom values.
-Or even copy the hole widget configuration to add another one with different options.
+| Field    | Content                                          | Example                |
+|----------|--------------------------------------------------|------------------------|
+| version  | Installed TYPO3 version                          | 14.3.14                |
+| php      | PHP version from `platform-overrides` in the lock | 8.4                    |
+| latest   | Latest TYPO3 release of the same major version   | 14.3.14                |
+| type     | Type of that release                             | security               |
+| elts     | Release is an ELTS release                       | 1                      |
+| severity | Colour in the dashboard (see below)              | bg-green               |
+| packages | TYPO3 extensions from `composer.lock`            | vendor/extension 1.2.0 |
 
-An example to override just some values could look like this:
+### Group (`Housekeeping: Group`, optional)
 
-````yml
+Groups bundle projects, e.g. by team or customer. Widgets can be limited to certain groups.
+
+| Field    | Purpose                                         | Example  |
+|----------|-------------------------------------------------|----------|
+| title    | Name shown in the project record                | My group |
+| code     | Key used in widget configuration and command    | mygroup  |
+| gittoken | Access token for all projects of this group     | glpat-xxx |
+
+### Which token and branch are used?
+
+* **Token:** project → group → extension configuration (first one that is set wins)
+* **Branch:** project → extension configuration
+
+## How the sync works
+
+A project is synced **when its record is saved** and **when the command runs**. For each project the sync:
+
+1. reads `composer.lock` from the GitLab repository,
+2. sets the TYPO3 and PHP version,
+3. updates the package list to match the TYPO3 extensions in the lock file (adds new ones, updates versions, removes
+   packages that are gone) and looks up their latest version on Packagist,
+4. looks up the latest TYPO3 release for the project's major version and sets the colour.
+
+If the sync fails while saving (e.g. the token is rejected), the record is still saved. The error is logged and shown
+as a warning.
+
+### Colours
+
+| Colour   | Meaning                                                      |
+|----------|--------------------------------------------------------------|
+| red      | Major version is listed in `redVersions`                     |
+| orange   | Major version is listed in `orangeVersions`                  |
+| green    | Project is on the latest release                             |
+| dark red | Project is outdated and the latest release is a security fix |
+| orange   | Project is outdated (regular release)                        |
+
+## Command
+
+Sync all projects:
+
+```bash
+vendor/bin/typo3 housekeeping:update
+```
+
+Sync only projects of certain groups (by group `code`):
+
+```bash
+vendor/bin/typo3 housekeeping:update code711 12bis3
+```
+
+Tip: add the command as a task in the **Scheduler** to keep the data up to date. It returns an error code if at least
+one project could not be synced.
+
+## Dashboard widgets
+
+The extension provides three widgets in the widget group *Housekeeping*:
+
+| Widget       | Shows                                  |
+|--------------|----------------------------------------|
+| Projects     | TYPO3 version and status per project   |
+| PHP versions | PHP version per project                |
+| Extensions   | Installed extensions and their updates |
+
+They work out of the box. To customise one, override it in your site package's `Configuration/Services.yaml`.
+You can also copy the definition with a new service name and identifier to get an additional widget.
+
+```yaml
 services:
     dashboard.widget.projects:
         class: 'Code711\Code711Housekeeping\Widgets\ProjectsWidget'
@@ -76,22 +157,39 @@ services:
         tags:
             - name: dashboard.widget
               identifier: 'projects'
-              groupNames: 'general'
+              groupNames: 'housekeeping'
               title: 'My own widget title'
               description: 'LLL:EXT:code711_housekeeping/Resources/Private/Language/locallang.xlf:widgets.projects.description'
               iconIdentifier: 'content-widget-text'
               height: 'large'
               width: 'large'
-````
-Remember to clear the cache in the install tool when changing `Service.yaml`.
+```
 
-### Groups
-Using option groups you are able to pick projects of a special group.
+Options:
 
-### Sorting
-All project fields are **sortable** for dashboard view. Has to be `fieldname order` each.
+* **groups** – only show projects of these group codes. Leave empty to show all projects.
+* **sorting** – list of `field order`, with field `title`, `version`, `latest`, `severity`, `php` or `type` and order
+  `asc` or `desc`. Invalid entries are ignored.
+
+After changing `Services.yaml`, flush the caches (*Admin Tools › Maintenance*).
 
 ## Changelog
+
+### 5.0.0
+* [!!!][TASK] require TYPO3 14.3 and PHP 8.2, drop TYPO3 13 support
+* [!!!][FEATURE] `housekeeping:update` filters by group `code` instead of group title; without arguments all projects
+  are synced (no more hard-coded default groups)
+* [!!!][FEATURE] packages are synchronized with `composer.lock`: versions are updated and packages no longer in the lock
+  file are removed
+* [!!!][TASK] synced fields (version, latest, type, elts, severity, php, packages) are read-only in the backend form
+* [!!!][TASK] remove unused extension setting `projectsUrl`
+* [BUGFIX] versions of already known packages are updated on every sync
+* [BUGFIX] a project without group no longer breaks the sync
+* [BUGFIX] a failing sync no longer breaks saving the project record; it is logged and shown as warning
+* [TASK] use dependency injection, the core `RequestFactory` and `#[AsCommand]`
+* [TASK] dashboard widgets share one query and only sort by allowed fields
+* [TASK] replace TCA `searchFields` by `searchable`
+* [TASK] migrate tests to PHPUnit attributes
 
 ### 4.0.1
 * [TASK] update documentation

@@ -18,33 +18,62 @@ declare(strict_types=1);
 
 namespace Code711\Code711Housekeeping\Hooks;
 
-use Code711\Code711Housekeeping\Service\UpdateService;
+use Code711\Code711Housekeeping\Sync\ProjectUpdater;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
-use TYPO3\CMS\Extbase\Persistence\Exception\IllegalObjectTypeException;
-use TYPO3\CMS\Extbase\Persistence\Exception\UnknownObjectException;
+use TYPO3\CMS\Core\DataHandling\DataHandler;
+use TYPO3\CMS\Core\Messaging\FlashMessage;
+use TYPO3\CMS\Core\Messaging\FlashMessageService;
+use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 
+/**
+ * Syncs a housekeeping project right after it was created or updated in the
+ * backend. A failing sync never breaks the save: it is logged and shown as
+ * a warning, the record stays saved.
+ *
+ * TYPO3 v14 has no PSR-14 event for this point, so the DataHandler hook
+ * stays. The class is a public service, so the DataHandler gets it from the
+ * container with its dependencies injected.
+ */
 class DatamapPostProcess implements LoggerAwareInterface
 {
     use LoggerAwareTrait;
 
-    /**
-     * @throws \JsonException
-     * @throws IllegalObjectTypeException
-     * @throws UnknownObjectException
-     */
-    public function processDatamap_afterDatabaseOperations($status, $table, $id, $fieldArray, $pObj): void
-    {
-        if ($table == 'tx_code711housekeeping_domain_model_project' && ($status == 'new' || $status == 'update')) {
-            $newid = $id;
-            if ($status == 'new') {
-                $newid = $pObj->substNEWwithIDs[$id];
-            }
-            $updateService = GeneralUtility::makeInstance(UpdateService::class);
-            $updateService->setLogger($this->logger);
+    private const PROJECT_TABLE = 'tx_code711housekeeping_domain_model_project';
 
-            $updateService->updateProject((int)$newid);
+    public function __construct(
+        private readonly ProjectUpdater $projectUpdater,
+        private readonly FlashMessageService $flashMessageService,
+    ) {}
+
+    /**
+     * @param array<string, mixed> $fieldArray
+     */
+    public function processDatamap_afterDatabaseOperations(string $status, string $table, string|int $id, array $fieldArray, DataHandler $dataHandler): void
+    {
+        if ($table !== self::PROJECT_TABLE || ($status !== 'new' && $status !== 'update')) {
+            return;
+        }
+
+        $uid = $status === 'new' ? ($dataHandler->substNEWwithIDs[$id] ?? null) : $id;
+        if (!is_numeric($uid) || (int)$uid <= 0) {
+            return;
+        }
+
+        try {
+            $this->projectUpdater->update((int)$uid);
+        } catch (\Throwable $e) {
+            $this->logger?->warning('Housekeeping sync of project {uid} failed: {message}', [
+                'uid' => (int)$uid,
+                'message' => $e->getMessage(),
+                'exception' => $e,
+            ]);
+            $this->flashMessageService->getMessageQueueByIdentifier()->enqueue(new FlashMessage(
+                $e->getMessage(),
+                'Housekeeping: sync failed, the record was saved',
+                ContextualFeedbackSeverity::WARNING,
+                true
+            ));
         }
     }
 }

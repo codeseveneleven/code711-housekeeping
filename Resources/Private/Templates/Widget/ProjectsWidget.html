@@ -47,16 +47,4 @@
     </div>
 </f:section>
 
-<f:section name="VersionClass"><f:spaceless>
-    <f:if condition="{item.version} == {item.latest}">
-        <f:then>bg-green</f:then>
-        <f:else>
-            <f:if condition="{item.type} == 'security'">
-                <f:then>bg-red</f:then>
-                <f:else>bg-orange</f:else>
-            </f:if>
-        </f:else>
-    </f:if>
-</f:spaceless></f:section>
-
 </html>

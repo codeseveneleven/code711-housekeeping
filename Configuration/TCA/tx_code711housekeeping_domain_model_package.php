@@ -27,7 +27,6 @@ return [
         'enablecolumns' => [
             'disabled' => 'hidden',
         ],
-        'searchFields' => 'title,',
         'iconfile' => 'EXT:code711_housekeeping/Resources/Public/Icons/Extension.svg',
         'hideTable' => true,
     ],
@@ -38,9 +37,6 @@ return [
                 --div--;LLL:EXT:frontend/Resources/Private/Language/locallang_ttc.xlf:palette.access, hidden
             ',
         ],
-    ],
-    'palettes' => [
-        '' => ['showitem' => ''],
     ],
     'columns' => [
         'hidden' => [
@@ -61,6 +57,7 @@ return [
             'label' => 'LLL:EXT:code711_housekeeping/Resources/Private/Language/locallang.xlf:package.version',
             'config' => [
                 'type' => 'input',
+                'searchable' => false,
                 'size' => 30,
                 'eval' => 'trim',
             ],
@@ -69,6 +66,7 @@ return [
             'label' => 'LLL:EXT:code711_housekeeping/Resources/Private/Language/locallang.xlf:package.latest',
             'config' => [
                 'type' => 'input',
+                'searchable' => false,
                 'size' => 30,
                 'eval' => 'trim',
             ],
