@@ -27,7 +27,6 @@ return [
         'enablecolumns' => [
             'disabled' => 'hidden',
         ],
-        'searchFields' => 'title,',
         'iconfile' => 'EXT:code711_housekeeping/Resources/Public/Icons/Extension.svg',
     ],
     'types' => [
@@ -40,9 +39,6 @@ return [
                 --div--;LLL:EXT:frontend/Resources/Private/Language/locallang_ttc.xlf:palette.access, hidden
             ',
         ],
-    ],
-    'palettes' => [
-        '' => ['showitem' => ''],
     ],
     'columns' => [
         'hidden' => [
@@ -63,6 +59,7 @@ return [
             'label' => 'LLL:EXT:code711_housekeeping/Resources/Private/Language/locallang.xlf:project.url',
             'config' => [
                 'type' => 'input',
+                'searchable' => false,
                 'size' => 30,
                 'eval' => 'trim',
             ],
@@ -71,7 +68,9 @@ return [
             'label' => 'LLL:EXT:code711_housekeeping/Resources/Private/Language/locallang.xlf:project.version',
             'description' => 'LLL:EXT:code711_housekeeping/Resources/Private/Language/locallang.xlf:project.version.description',
             'config' => [
+                'readOnly' => true,
                 'type' => 'input',
+                'searchable' => false,
                 'size' => 30,
                 'eval' => 'trim',
             ],
@@ -79,7 +78,9 @@ return [
         'latest' => [
             'label' => 'LLL:EXT:code711_housekeeping/Resources/Private/Language/locallang.xlf:project.latest',
             'config' => [
+                'readOnly' => true,
                 'type' => 'input',
+                'searchable' => false,
                 'size' => 30,
                 'eval' => 'trim',
             ],
@@ -87,7 +88,9 @@ return [
         'type' => [
             'label' => 'LLL:EXT:code711_housekeeping/Resources/Private/Language/locallang.xlf:project.type',
             'config' => [
+                'readOnly' => true,
                 'type' => 'input',
+                'searchable' => false,
                 'size' => 30,
                 'eval' => 'trim',
             ],
@@ -95,6 +98,7 @@ return [
         'elts' => [
             'label' => 'LLL:EXT:code711_housekeeping/Resources/Private/Language/locallang.xlf:project.elts',
             'config' => [
+                'readOnly' => true,
                 'type' => 'check',
                 'default' => 0,
             ],
@@ -102,6 +106,7 @@ return [
         'severity' => [
             'label' => 'LLL:EXT:code711_housekeeping/Resources/Private/Language/locallang.xlf:project.severity',
             'config' => [
+                'readOnly' => true,
                 'type' => 'select',
                 'renderType' => 'selectSingle',
                 'items' => [
@@ -132,6 +137,7 @@ return [
             'description' => 'LLL:EXT:code711_housekeeping/Resources/Private/Language/locallang.xlf:project.giturl.description',
             'config' => [
                 'type' => 'input',
+                'searchable' => false,
                 'size' => 30,
                 'eval' => 'trim',
             ],
@@ -141,6 +147,7 @@ return [
             'description' => 'LLL:EXT:code711_housekeeping/Resources/Private/Language/locallang.xlf:project.gittoken.description',
             'config' => [
                 'type' => 'input',
+                'searchable' => false,
                 'size' => 30,
                 'eval' => 'trim',
             ],
@@ -150,6 +157,7 @@ return [
             'description' => 'LLL:EXT:code711_housekeeping/Resources/Private/Language/locallang.xlf:project.gitbranch.description',
             'config' => [
                 'type' => 'input',
+                'searchable' => false,
                 'size' => 30,
                 'eval' => 'trim',
             ],
@@ -157,7 +165,9 @@ return [
         'php' => [
             'label' => 'LLL:EXT:code711_housekeeping/Resources/Private/Language/locallang.xlf:project.php',
             'config' => [
+                'readOnly' => true,
                 'type' => 'input',
+                'searchable' => false,
                 'size' => 30,
                 'eval' => 'trim',
             ],
@@ -165,15 +175,11 @@ return [
         'packages' => [
             'label' => 'LLL:EXT:code711_housekeeping/Resources/Private/Language/locallang.xlf:project.packages',
             'config' => [
+                'readOnly' => true,
                 'type' => 'inline',
                 'foreign_table' => 'tx_code711housekeeping_domain_model_package',
                 'foreign_field' => 'parentid',
                 'foreign_table_field' => 'parenttable',
-                'appearance' => [
-                    'showSynchronizationLink' => true,
-                    'showAllLocalizationLink' => true,
-                    'showPossibleLocalizationRecords' => true,
-                ],
                 'default' => 0,
             ],
         ],

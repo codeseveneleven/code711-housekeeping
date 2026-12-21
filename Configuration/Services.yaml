@@ -7,12 +7,12 @@ services:
   Code711\Code711Housekeeping\:
     resource: '../Classes/*'
 
-  Code711\Code711Housekeeping\Command\UpdateVersionsCommand:
-    tags:
-      - name: 'console.command'
-        command: 'housekeeping:update'
-        description: 'update versions'
-        schedulable: true
+  Code711\Code711Housekeeping\Configuration\HousekeepingConfiguration:
+    factory: ['Code711\Code711Housekeeping\Configuration\HousekeepingConfiguration', 'fromExtensionConfiguration']
+
+  # Instantiated by the DataHandler via GeneralUtility::makeInstance()
+  Code711\Code711Housekeeping\Hooks\DatamapPostProcess:
+    public: true
 
   dashboard.widget.projects:
     class: 'Code711\Code711Housekeeping\Widgets\ProjectsWidget'

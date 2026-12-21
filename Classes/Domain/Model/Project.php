@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace Code711\Code711Housekeeping\Domain\Model;
 
+use TYPO3\CMS\Extbase\Attribute\ORM\Cascade;
 use TYPO3\CMS\Extbase\DomainObject\AbstractEntity;
 use TYPO3\CMS\Extbase\Persistence\ObjectStorage;
 
@@ -50,6 +51,7 @@ class Project extends AbstractEntity
     /**
      * @var ObjectStorage<Package>|null
      */
+    #[Cascade('remove')]
     protected ?ObjectStorage $packages = null;
 
     public function __construct()
